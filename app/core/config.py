@@ -51,7 +51,7 @@ DEFAULTS = {
         "min_liveness": 0.98,
     },
     "enrollment": {
-        "samples_per_pose": 3,
+        "samples_per_pose": 2,      #chaanged from 3 to 2
         "max_seconds": 90,
         "min_det_score": 0.6,
         "min_liveness": 0.48,
@@ -60,7 +60,7 @@ DEFAULTS = {
         "min_context": 0.0,
         "block_duplicates": True,
         "duplicate_sim": 0.50,
-        "duplicate_check_samples": 3,
+        "duplicate_check_samples": 1,  # changed from 3 to 1
         "dedup_sim": 0.99,
         "sample_cooldown_s": 0.25,
         "image_max_side": 160,
@@ -85,13 +85,14 @@ DEFAULTS = {
         "min_face_ratio": 0.08,
         "max_face_ratio": 0.35,
         "min_context": 0.75,
-        "min_face_px": 80,
+        "min_face_px": 50,
         "max_faces": 7, #changed 10 ot 7
-        "frames_required": 2, #changed value 5 to 2
-        "min_span_s": 0.3 ,
+        "frames_required": 1, #changed value 2 to 1
+        "min_span_s": 0.0, # changed value 1.0 to 0.0
         "max_seconds": 60,
         "min_similarity": 0.50, #added this line to set minimum similarity for group attendance ::: min_similarity is the match strength needed in a group, where faces are smaller.
         "min_margin": 0.08, #added this line to set minimum margin for group attendance ::: min_margin is how far the best match must beat the nearest other employee, which prevents look-alike mix-ups.
+        # "min_det_score": 0.50 #added this line to set minimum detection score for group attendance ::: min_det_score is the minimum confidence the detector must have in a face before it is considered for matching. 
     },
     "api": {
         "max_sessions": 100,
