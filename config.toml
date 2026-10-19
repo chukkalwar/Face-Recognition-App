@@ -31,7 +31,7 @@ rec_thresh = 0.45          # cosine similarity below which a face is unknown
 # no scores are reported, because the liveness model needs to see around the
 # face to catch a screen or paper edge. Lower it to force a longer distance.
 min_face_ratio = 0.12
-max_face_ratio = 0.35
+max_face_ratio = 0.45        #changed value from 0.35 to 0.45
 # Share of the 2.7x liveness crop that must be inside the image. 0.80 lets a
 # face at max_face_ratio pass on a landscape webcam; raise it together with
 # lowering max_face_ratio for stricter context.
@@ -51,7 +51,7 @@ min_liveness = 0.80
 
 
 [enrollment]
-samples_per_pose = 3        # samples per pose (center / left / right) # changed in this line parameter 5 to 3
+samples_per_pose = 2        # samples per pose (center / left / right) # changed in this line parameter 3 to 2
 max_seconds = 90
 min_det_score = 0.6         # lower than detection: turned heads score lower
 min_liveness = 0.48         # registration only rejects clear spoofs
@@ -71,7 +71,7 @@ min_context = 0.0
 # To re-register someone on purpose, delete them first.
 block_duplicates = true
 duplicate_sim = 0.50
-duplicate_check_samples = 3
+duplicate_check_samples = 1         #changed value 3 to 1
 dedup_sim = 0.99            # skip near-identical samples
 sample_cooldown_s = 0.25
 image_max_side = 160        # stored reference face image size
@@ -103,14 +103,14 @@ skip_challenge_similarity = 0.60
 min_face_ratio = 0.08       # people stand further back in a group
 max_face_ratio = 0.50
 min_context = 0.75          # people near the edge still get checked
-min_face_px = 80            # below this a face is too small to judge
+min_face_px = 50            # below this a face is too small to judge #changed value from 80 to 50
 max_faces = 7              # largest faces first #added this line
-frames_required = 2         # changed value 5 to 2
-min_span_s = 0.3            
+frames_required = 1         # changed value 2 to 1
+min_span_s = 0.0            #changed to 0.3 to 0.0
 max_seconds = 60
 min_similarity = 0.50 #added this line for 
 min_margin = 0.08  #added this line for 
-
+#min_det_score = 0.50        #added this line for the group detector bar for far faces
 
 [api]
 max_sessions = 100          # open registration / attendance sessions, each
