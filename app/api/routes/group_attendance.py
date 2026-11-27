@@ -11,7 +11,7 @@ from fastapi import APIRouter, Form, HTTPException
 from app.api.deps import ImageDep, ServicesDep
 from app.schemas.attendance import GroupStatus
 from app.schemas.registration import SessionRef
-from app.services.group_attendance import GroupAttendanceSession
+from app.services.group_attendance import GroupAttendanceSession, fast_group_scan
 from app.services.sessions import SessionLimitError
 
 router = APIRouter(prefix="/api/attendance/group", tags=["3. Attendance"])
@@ -74,3 +74,8 @@ def cancel(req: SessionRef, services=ServicesDep):
     with session.lock:
         session.cancel()
     return _status(session)
+
+
+@router.post("/fast-scan", summary="Scan a group frame without liveness checks")
+def fast_scan(image=ImageDep, services=ServicesDep):
+    return fast_group_scan(services.engine, image.frame)

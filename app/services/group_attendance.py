@@ -256,3 +256,109 @@ def _margin(engine, embedding, employee_id):
     return max(own) - max(other)
 
 #---------------------------------------------------------------------------------------------------------------------- 
+
+
+def fast_group_scan(engine, frame):
+    engine.maybe_reload()
+    FAST = config.fast_group
+    frame_status, results = analyze_group(
+        engine,
+        antispoof=None,
+        frame=frame,
+        stage="recognize",
+        gates=GATES,
+        max_faces=FAST.max_faces,
+        check_liveness=False,
+    )
+
+    identity_counts = Counter(
+        r.person["employee_id"] for r in results if r.person
+    )
+    faces = []
+    newly_marked = 0
+    already_marked = 0
+
+    for r in results:
+        face = {
+            **r.to_dict(),
+            "liveness_checked": False,
+            "spoof_checked": False,
+            "liveness_score": None,
+            "spoof": None,
+            "counted": False,
+            "marked": False,
+            "already_marked": False,
+        }
+
+        if r.ok and identity_counts[r.person["employee_id"]] > 1:
+            face.update(
+                ok=False,
+                status="duplicate_identity",
+                message="Multiple faces matched the same employee; not marked",
+            )
+
+        elif r.ok and r.similarity < FAST.min_similarity:
+            face.update(
+                ok=False,
+                status="not_recognized",
+                message="Face not recognized with enough confidence",
+            )
+
+        elif r.ok and _margin(engine, r.embedding, r.person["employee_id"]) < FAST.min_margin:
+            face.update(
+                ok=False,
+                status="not_recognized",
+                message="Face match is ambiguous; not marked",
+            )
+
+        elif r.ok:
+            previous = engine.store.last_attendance(
+                r.person["employee_id"], FAST.cooldown_s
+            )
+
+            if previous is not None:
+                attendance = previous
+                already_marked += 1
+                message = f"Attendance already marked for {r.person['name']}"
+                face["already_marked"] = True
+            else:
+                image = face_crop_jpeg(frame, r.bbox, 160, 80)
+                attendance = engine.store.add_attendance(
+                    r.person,
+                    similarity=r.similarity,
+                    liveness=0.0,
+                    liveness_min=0.0,
+                    detection_score=r.detection_score,
+                    face_ratio=r.face_ratio,
+                    frames=1,
+                    image=image,
+                    mode="group_fast",
+                )
+                newly_marked += 1
+                message = f"Attendance marked for {r.person['name']}"
+
+            face.update(
+                ok=True,
+                status="attendance_marked",
+                message=message,
+                counted=True,
+                marked=True,
+                attendance=attendance,
+            )
+
+        faces.append(face)
+
+    return {
+        "status": "completed" if frame_status == "ok" else frame_status,
+        "mode": "group_fast",
+        "detected_count": len(results),
+        "marked_count": newly_marked,
+        "already_marked_count": already_marked,
+        "faces": faces,
+        "message": (
+            f"{newly_marked} member(s) punched in"
+            + (f"; {already_marked} already marked" if already_marked else "")
+            if frame_status == "ok"
+            else _frame_message(frame_status, faces)
+        ),
+    }

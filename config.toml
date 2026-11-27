@@ -71,7 +71,7 @@ min_context = 0.0
 # To re-register someone on purpose, delete them first.
 block_duplicates = true
 duplicate_sim = 0.50
-duplicate_check_samples = 1         #changed value 3 to 1
+duplicate_check_samples = 2         #changed value 1 to 2
 dedup_sim = 0.99            # skip near-identical samples
 sample_cooldown_s = 0.25
 image_max_side = 160        # stored reference face image size
@@ -80,13 +80,13 @@ image_jpeg_quality = 80
 
 [attendance]
 min_similarity = 0.45       # match strength needed on every counted frame
-frames_required = 1         # passing frontal frames needed...
+frames_required = 3         # passing frontal frames needed...
 min_span_s = 0.0            # ...spread over at least this long
 challenge = true            # then a slight head turn...
 challenge_sides_required = 1  # ...1 = either side is enough, 2 = both sides (either order)
 challenge_min_yaw = 0.20
-turn_max_face_ratio = 0.45  # "too close" bar on turned frames (frontal frames use [detection])
-max_spoof_frames = 3       # spoof frames before rejection (~2.5 s at one frame / 250 ms)
+turn_max_face_ratio = 0.35  # "too close" bar on turned frames (frontal frames use [detection])
+max_spoof_frames = 2       # spoof frames before rejection (~2.5 s at one frame / 250 ms)
 max_seconds = 45
 cooldown_s = 300            # a second mark inside this window returns the first
 # added below lines
@@ -111,6 +111,18 @@ max_seconds = 60
 min_similarity = 0.50 #added this line for 
 min_margin = 0.08  #added this line for 
 #min_det_score = 0.50        #added this line for the group detector bar for far faces
+
+[fast_group]
+# One-shot group punch: no liveness check, own limits.
+min_face_ratio = 0.08
+max_face_ratio = 0.50
+min_context = 0.75
+min_face_px = 50
+max_faces = 7
+min_similarity = 0.50
+min_margin = 0.08
+cooldown_s = 300
+
 
 [api]
 max_sessions = 100          # open registration / attendance sessions, each

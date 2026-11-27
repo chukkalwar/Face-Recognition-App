@@ -92,11 +92,35 @@ class FaceStore:
                 "ALTER TABLE attendance ADD COLUMN mode TEXT NOT NULL DEFAULT 'single'")
 
     # -- face index ----------------------------------------------------------
-
+#date:-21/10/26 : added the function of the version to get the version of the database and also added a function to bump the version of the database when any changes are made to the database
+    # def version(self):
+    #     with self._lock:
+    #         row = self.conn.execute("SELECT value FROM meta WHERE key='version'").fetchone()
+    #     return int(row[0])
+    
+    # def version(self):
+    #     """Summary of the saved samples. It changes when any sample is added or
+    #     removed, so the in-memory cache knows to rebuild. Nothing is written to
+    #     disk; this is only a read."""
+    #     with self._lock:
+    #         meta = self.conn.execute(
+    #             "SELECT value FROM meta WHERE key='version'").fetchone()
+    #         row = self.conn.execute(
+    #             "SELECT COUNT(*), COALESCE(MAX(id), 0), COALESCE(SUM(id), 0) "
+    #             "FROM embeddings").fetchone()
+    #     return (meta[0] if meta else None,) + tuple(row) 
+# Date:- 31/10/2026 Added the version function to get the version of the database and also added a function to bump the version of the database when any changes are made to the database
     def version(self):
+        """Summary of the samples the cache is built from. Uses the same JOIN as
+        load_all(), so a delete (even one that leaves orphan rows) changes it.
+        Read only."""
         with self._lock:
-            row = self.conn.execute("SELECT value FROM meta WHERE key='version'").fetchone()
-        return int(row[0])
+            meta = self.conn.execute(
+                "SELECT value FROM meta WHERE key='version'").fetchone()
+            row = self.conn.execute(
+                "SELECT COUNT(*), COALESCE(MAX(e.id), 0), COALESCE(SUM(e.id), 0) "
+                "FROM embeddings e JOIN people p ON p.id = e.person_id").fetchone()
+        return (meta[0] if meta else None,) + tuple(row)
 
     def _bump_version(self):
         self.conn.execute(

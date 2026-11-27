@@ -37,6 +37,7 @@ def _session(services, session_id):
 
 @router.post("/start", response_model=RegistrationStatus, summary="Start a registration")
 def start(req: RegistrationStart, services=ServicesDep):
+    services.engine.maybe_reload()
     name, eid, enum = req.name.strip(), req.employee_id.strip(), req.employee_number.strip()
     if not (name and eid and enum):
         raise HTTPException(400, "name, employee_id and employee_number are required")
@@ -76,6 +77,7 @@ def check(image=ImageDep, services=ServicesDep):
 
 @router.post("/frame", response_model=RegistrationStatus, summary="Send one camera frame")
 def frame(session_id: str = Form(...), image=ImageDep, services=ServicesDep):
+    services.engine.maybe_reload()
     session = _session(services, session_id)
     with session.lock:
         session.step(image.frame)
