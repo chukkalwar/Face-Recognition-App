@@ -29,7 +29,14 @@ from app.services.analysis import Gates, analyze_group, face_crop_jpeg
 
 CFG = config.group_attendance
 ATT = config.attendance
+FAST = config.fast_group
 GATES = Gates(CFG.min_face_ratio, CFG.max_face_ratio, CFG.min_context, CFG.min_face_px)
+FAST_GATES = Gates(
+FAST.min_face_ratio,
+FAST.max_face_ratio,
+FAST.min_context,
+FAST.min_face_px,
+)
 
 
 class _Candidate:
@@ -256,8 +263,59 @@ def _margin(engine, embedding, employee_id):
     return max(own) - max(other)
 
 #---------------------------------------------------------------------------------------------------------------------- 
-
-
+def fast_group_preview(engine, frame):
+    """Recognize faces for Fast Scan without creating attendance records."""
+    engine.maybe_reload()
+    frame_status, results = analyze_group(
+        engine,
+        antispoof=None,
+        frame=frame,
+        stage="recognize",
+        gates=FAST_GATES,
+        max_faces=FAST.max_faces,
+        check_liveness=False,
+        )
+    identity_counts = Counter(
+        r.person["employee_id"] for r in results if r.person
+        )
+    faces = []
+    for result in results:
+        face = result.to_dict()
+        if result.ok and identity_counts[result.person["employee_id"]] > 1:
+            face.update(
+                ok=False,
+                status="duplicate_identity",
+                message="Multiple faces matched the same employee",
+                )
+        elif result.ok and result.similarity < FAST.min_similarity:
+            face.update(
+                ok=False,
+                status="not_recognized",
+                message="Face not recognized with enough confidence",
+                )
+        elif result.ok and _margin(
+            engine, result.embedding, result.person["employee_id"]
+            ) < FAST.min_margin:
+            face.update(
+                ok=False,
+                status="not_recognized",
+                message="Face match is ambiguous",
+                )
+            faces.append(face)
+            recognized = sum(1 for face in faces if face["ok"])
+            message = (
+                f"{len(faces)} face(s) found, {recognized} recognized"
+                if frame_status == "ok"
+                else _frame_message(frame_status, faces, max_faces=FAST.max_faces)
+                )
+            return {
+                "status": frame_status,
+                "message": message,
+                "count": len(faces),
+                "recognized": recognized,
+                "faces": faces,
+                }
+        
 def fast_group_scan(engine, frame):
     engine.maybe_reload()
     FAST = config.fast_group

@@ -17,7 +17,12 @@ from app.api.deps import ImageDep, ServicesDep
 from app.schemas.common import FrameResult
 from app.schemas.detection import GroupVerifyResult, VerifyResult
 from app.services.analysis import analyze, analyze_group
-from app.services.group_attendance import CFG as GROUP_CFG, GATES as GROUP_GATES
+# from app.services.group_attendance import CFG as GROUP_CFG, GATES as GROUP_GATES
+from app.services.group_attendance import (
+    CFG as GROUP_CFG,
+    GATES as GROUP_GATES,
+    fast_group_preview,
+)
 
 router = APIRouter(tags=["2. Detection"])
 
@@ -33,6 +38,8 @@ def detect_face(image=ImageDep, services=ServicesDep):
 def detect_liveness(image=ImageDep, services=ServicesDep):
     return analyze(services.engine, services.antispoof, image.frame,
                    stage="liveness").to_dict()
+
+
 
 
 @router.post("/api/verify", response_model=VerifyResult,
@@ -63,3 +70,9 @@ def verify_group(image=ImageDep, services=ServicesDep):
         status, f"{len(faces)} face(s) found, {recognized} recognized")
     return {"status": status, "message": message, "count": len(faces),
             "recognized": recognized, "faces": faces}
+
+
+@router.post("/api/verify/group/fast", response_model=GroupVerifyResult,
+             summary="Fast Scan preview: recognition without liveness or attendance writes")
+def verify_group_fast(image=ImageDep, services=ServicesDep):
+    return fast_group_preview(services.engine, image.frame)
