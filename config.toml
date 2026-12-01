@@ -90,7 +90,7 @@ max_spoof_frames = 2       # spoof frames before rejection (~2.5 s at one frame 
 max_seconds = 45
 cooldown_s = 300            # a second mark inside this window returns the first
 # added below lines
-skip_challenge_liveness = 0.80
+skip_challenge_liveness = 0.60
 skip_challenge_similarity = 0.60
 
 [group_attendance]

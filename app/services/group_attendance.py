@@ -18,6 +18,7 @@ mode = "group" so they can be told apart from single attendance.
 The session runs until the app calls finish, or `max_seconds` passes.
 """
 import hashlib
+import logging
 import time
 from collections import Counter
 from statistics import median
@@ -26,6 +27,8 @@ from statistics import median
 
 from app.core.config import config
 from app.services.analysis import Gates, analyze_group, face_crop_jpeg
+
+logger = logging.getLogger(__name__)
 
 CFG = config.group_attendance
 ATT = config.attendance
@@ -233,12 +236,12 @@ def _mark_face(face, cand):
 #         text += f", spoofing detected on {spoofs}"
 #     return text
 
-def _frame_message(status, faces):
+def _frame_message(status, faces, max_faces=CFG.max_faces):
     if status == "image_too_small":
         return "Image too small - send the full camera frame"
     if status == "too_many_faces":
         return (f"More members in the frame than expected - please keep only "
-                f"{CFG.max_faces} (fewer is fine)")
+                f"{max_faces} (fewer is fine)")
     if status == "too_dark":
         return "Too dark - turn on the light or the torch"
     if status == "no_face":
@@ -301,30 +304,37 @@ def fast_group_preview(engine, frame):
                 status="not_recognized",
                 message="Face match is ambiguous",
                 )
-            faces.append(face)
-            recognized = sum(1 for face in faces if face["ok"])
-            message = (
-                f"{len(faces)} face(s) found, {recognized} recognized"
-                if frame_status == "ok"
-                else _frame_message(frame_status, faces, max_faces=FAST.max_faces)
-                )
-            return {
-                "status": frame_status,
-                "message": message,
-                "count": len(faces),
-                "recognized": recognized,
-                "faces": faces,
-                }
-        
+        faces.append(face)
+
+    recognized = sum(1 for face in faces if face["ok"])
+    logger.debug(
+        "Fast Scan preview completed: status=%s faces=%d recognized=%d",
+        frame_status,
+        len(faces),
+        recognized,
+    )
+    message = (
+        f"{len(faces)} face(s) found, {recognized} recognized"
+        if frame_status == "ok"
+        else _frame_message(frame_status, faces, max_faces=FAST.max_faces)
+    )
+    return {
+        "status": frame_status,
+        "message": message,
+        "count": len(faces),
+        "recognized": recognized,
+        "faces": faces,
+    }
+
+
 def fast_group_scan(engine, frame):
     engine.maybe_reload()
-    FAST = config.fast_group
     frame_status, results = analyze_group(
         engine,
         antispoof=None,
         frame=frame,
         stage="recognize",
-        gates=GATES,
+        gates=FAST_GATES,
         max_faces=FAST.max_faces,
         check_liveness=False,
     )
@@ -417,6 +427,6 @@ def fast_group_scan(engine, frame):
             f"{newly_marked} member(s) punched in"
             + (f"; {already_marked} already marked" if already_marked else "")
             if frame_status == "ok"
-            else _frame_message(frame_status, faces)
+            else _frame_message(frame_status, faces, max_faces=FAST.max_faces)
         ),
     }

@@ -11,6 +11,8 @@ When the face is too close or too far, only the distance message comes back
 and the scores stay null: the liveness score is not trustworthy at the wrong
 distance.
 """
+import logging
+
 from fastapi import APIRouter
 
 from app.api.deps import ImageDep, ServicesDep
@@ -23,6 +25,8 @@ from app.services.group_attendance import (
     GATES as GROUP_GATES,
     fast_group_preview,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["2. Detection"])
 
@@ -75,4 +79,8 @@ def verify_group(image=ImageDep, services=ServicesDep):
 @router.post("/api/verify/group/fast", response_model=GroupVerifyResult,
              summary="Fast Scan preview: recognition without liveness or attendance writes")
 def verify_group_fast(image=ImageDep, services=ServicesDep):
-    return fast_group_preview(services.engine, image.frame)
+    try:
+        return fast_group_preview(services.engine, image.frame)
+    except Exception:
+        logger.exception("Fast Scan group preview failed")
+        raise

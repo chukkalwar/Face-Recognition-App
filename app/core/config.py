@@ -78,7 +78,7 @@ DEFAULTS = {
         "max_seconds": 30,
         "cooldown_s": 300,
         # add below lines skip part( values above 1 mean "never skip" )
-        "skip_challenge_liveness": 0.80,
+        "skip_challenge_liveness": 0.60,
         "skip_challenge_similarity": 0.60
     },
     "group_attendance": {
