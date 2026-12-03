@@ -33,8 +33,8 @@ def _session(services, session_id):
 
 @router.post("/start", response_model=GroupStatus, summary="Start group attendance")
 def start(services=ServicesDep):
-    if services.antispoof is None or not services.antispoof.available:
-        raise HTTPException(503, "Liveness model unavailable - attendance disabled")
+    # if services.antispoof is None or not services.antispoof.available:
+    #     raise HTTPException(503, "Liveness model unavailable - attendance disabled")
     services.engine.maybe_reload()
     try:
         session = services.groups.add(GroupAttendanceSession(services.engine,

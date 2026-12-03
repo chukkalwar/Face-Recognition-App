@@ -471,7 +471,7 @@ class Gates:
 
 
 def analyze(engine, antispoof, frame, stage="recognize", min_det_score=None,
-            min_liveness=None, require_frontal=False, gates=None):
+            min_liveness=None, require_frontal=False, gates=None, check_liveness=True):
     """Run the gates on the one person in a BGR frame. See the module docstring."""
     h, w = frame.shape[:2]
     if min(h, w) < DET.min_frame_px:
@@ -486,7 +486,7 @@ def analyze(engine, antispoof, frame, stage="recognize", min_det_score=None,
     if rivals:
         return Analysis("multiple_faces")
     return analyze_face(engine, antispoof, frame, face, stage, min_det_score,
-                        min_liveness, require_frontal, gates)
+                        min_liveness, require_frontal, gates, check_liveness)
 
 
 def analyze_group(engine, antispoof, frame, stage="recognize", min_det_score=None,

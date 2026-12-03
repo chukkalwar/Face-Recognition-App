@@ -74,12 +74,12 @@ DEFAULTS = {
         "challenge_sides_required": 1,
         "turn_max_face_ratio": 0.35,
         "challenge_min_yaw": 0.20,
-        "max_spoof_frames": 2,
+        # "max_spoof_frames": 2,
         "max_seconds": 30,
         "cooldown_s": 300,
         # add below lines skip part( values above 1 mean "never skip" )
-        "skip_challenge_liveness": 0.60,
-        "skip_challenge_similarity": 0.60
+        # "skip_challenge_liveness": 0.60,
+        # "skip_challenge_similarity": 0.60
     },
     "group_attendance": {
         "min_face_ratio": 0.08,

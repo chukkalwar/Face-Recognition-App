@@ -23,7 +23,8 @@ import time
 from statistics import median
 
 from app.core.config import config
-from app.services.analysis import MESSAGES, SPOOF_FLOOR, Gates, analyze, face_crop_jpeg
+# from app.services.analysis import MESSAGES, SPOOF_FLOOR, Gates, analyze, face_crop_jpeg
+from app.services.analysis import MESSAGES, Gates, analyze, face_crop_jpeg
 
 CFG = config.attendance
 INSTRUCTIONS = {
@@ -105,19 +106,20 @@ class AttendanceSession:
                          # a turned head scores lower on both models; the strict
                          # bars apply to the frontal frames
                          min_det_score=0.6 if turning else None,
-                         min_liveness=SPOOF_FLOOR if turning else None,
+                        #  min_liveness=SPOOF_FLOOR if turning else None,
                          require_frontal=not turning,
                          # a turning head swells the face box and jitters it, so
                          # the "too close" bar is looser than for the frontal frame
+                         check_liveness=False, 
                          gates=Gates(max_face_ratio=CFG.turn_max_face_ratio) if turning else None)
         feedback = {**result.to_dict(), "accepted": False}
         self.last = feedback
 
-        if result.spoof:
-            self.spoof_frames += 1
-            if self.spoof_frames >= CFG.max_spoof_frames:
-                self._end("rejected", MESSAGES["spoof"])
-            return feedback
+        # if result.spoof:
+        #     self.spoof_frames += 1
+        #     if self.spoof_frames >= CFG.max_spoof_frames:
+        #         self._end("rejected", MESSAGES["spoof"])
+        #     return feedback
         if not result.ok:
             return feedback
         person = result.person
@@ -142,7 +144,8 @@ class AttendanceSession:
         if self.phase == "passive":
             feedback["accepted"] = True
             self.counted.append(metrics)
-            quality = result.liveness_score * result.similarity
+            # quality = result.liveness_score * result.similarity
+            quality =  result.similarity
             if self.best is None or quality > self.best[0]:
                 jpeg = face_crop_jpeg(frame, result.bbox, 160, 80)
                 self.best = (quality, jpeg)
@@ -154,7 +157,7 @@ class AttendanceSession:
             #     else:
             #         self._complete()
             if len(self.counted) >= CFG.frames_required and span >= CFG.min_span_s:
-                strong = (result.liveness_score >= CFG.skip_challenge_liveness and result.similarity >= CFG.skip_challenge_similarity)
+                strong = (result.similarity >= CFG.skip_challenge_similarity and result.similarity >= CFG.skip_challenge_similarity)
                 if CFG.challenge and not strong:
                     self.phase = "challenge"
                 else:
@@ -193,11 +196,11 @@ class AttendanceSession:
         if previous is not None:
             self.attendance, self.already_marked = previous, True
         else:
-            lv = [m["liveness"] for m in self.counted]
+            # lv = [m["liveness"] for m in self.counted]
             self.attendance = store.add_attendance(
                 self.person,
                 similarity=median(m["similarity"] for m in self.counted),
-                liveness=median(lv), liveness_min=min(lv),
+                liveness=0.0, liveness_min=0.0,
                 detection_score=min(m["detection_score"] for m in self.counted),
                 face_ratio=median(m["face_ratio"] for m in self.counted),
                 frames=len(self.counted), challenge=self.challenge,

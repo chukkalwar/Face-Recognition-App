@@ -116,15 +116,15 @@ class GroupAttendanceSession:
 
         frame_status, results = analyze_group(self.engine, self.antispoof, frame,
                                               stage="recognize", gates=GATES,
-                                              max_faces=CFG.max_faces)
+                                              max_faces=CFG.max_faces, check_liveness=False)
         ids = Counter(r.person["employee_id"] for r in results if r.person)
         faces = []
         now = time.time()
         for r in results:
             face = {**r.to_dict(), "counted": False, "marked": False,
                     "frames_counted": 0, "frames_required": CFG.frames_required}
-            if r.spoof:
-                self.spoof_faces += 1
+            # if r.spoof:
+            #     self.spoof_faces += 1
             if r.ok and ids[r.person["employee_id"]] > 1:
                 face.update(ok=False, status="duplicate_identity",
                             message="Same person appears twice - one is a photo or screen")
@@ -163,7 +163,7 @@ class GroupAttendanceSession:
                                 "similarity": r.similarity,
                                 "detection_score": r.detection_score,
                                 "face_ratio": r.face_ratio})
-            quality = r.liveness_score * r.similarity
+            quality = r.similarity
             if cand.best is None or quality > cand.best[0]:
                 cand.best = (quality, face_crop_jpeg(frame, r.bbox, 160, 80))
             span = cand.frames[-1]["t"] - cand.frames[0]["t"]
@@ -204,11 +204,11 @@ class GroupAttendanceSession:
         if previous is not None:
             cand.attendance, cand.already_marked = previous, True
         else:
-            lv = [m["liveness"] for m in cand.frames]
+            # lv = [m["liveness"] for m in cand.frames]
             cand.attendance = store.add_attendance(
                 cand.person,
                 similarity=median(m["similarity"] for m in cand.frames),
-                liveness=median(lv), liveness_min=min(lv),
+                liveness=0.0, liveness_min=0.0,
                 detection_score=min(m["detection_score"] for m in cand.frames),
                 face_ratio=median(m["face_ratio"] for m in cand.frames),
                 frames=len(cand.frames), image=cand.best[1] if cand.best else None,
