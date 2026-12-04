@@ -19,6 +19,7 @@ The session runs until the app calls finish, or `max_seconds` passes.
 """
 import hashlib
 import time
+import logging
 from collections import Counter
 from statistics import median
 
@@ -27,10 +28,18 @@ from statistics import median
 from app.core.config import config
 from app.services.analysis import Gates, analyze_group, face_crop_jpeg
 
+logger = logging.getLogger(__name__)
+
 CFG = config.group_attendance
 ATT = config.attendance
+FAST = config.fast_group
 GATES = Gates(CFG.min_face_ratio, CFG.max_face_ratio, CFG.min_context, CFG.min_face_px)
-
+FAST_GATES = Gates(
+FAST.min_face_ratio,
+FAST.max_face_ratio,
+FAST.min_context,
+FAST.min_face_px,
+)
 
 class _Candidate:
     def __init__(self, person):
@@ -106,15 +115,15 @@ class GroupAttendanceSession:
 
         frame_status, results = analyze_group(self.engine, self.antispoof, frame,
                                               stage="recognize", gates=GATES,
-                                              max_faces=CFG.max_faces)
+                                              max_faces=CFG.max_faces, check_liveness=False)
         ids = Counter(r.person["employee_id"] for r in results if r.person)
         faces = []
         now = time.time()
         for r in results:
             face = {**r.to_dict(), "counted": False, "marked": False,
                     "frames_counted": 0, "frames_required": CFG.frames_required}
-            if r.spoof:
-                self.spoof_faces += 1
+            # if r.spoof:
+            #     self.spoof_faces += 1
             if r.ok and ids[r.person["employee_id"]] > 1:
                 face.update(ok=False, status="duplicate_identity",
                             message="Same person appears twice - one is a photo or screen")
@@ -153,7 +162,8 @@ class GroupAttendanceSession:
                                 "similarity": r.similarity,
                                 "detection_score": r.detection_score,
                                 "face_ratio": r.face_ratio})
-            quality = r.liveness_score * r.similarity
+            # quality = r.liveness_score * r.similarity
+            quality = r.similarity  # changed this line to use only similarity for group attendance instead of liveness_score * similarity
             if cand.best is None or quality > cand.best[0]:
                 cand.best = (quality, face_crop_jpeg(frame, r.bbox, 160, 80))
             span = cand.frames[-1]["t"] - cand.frames[0]["t"]
@@ -194,11 +204,11 @@ class GroupAttendanceSession:
         if previous is not None:
             cand.attendance, cand.already_marked = previous, True
         else:
-            lv = [m["liveness"] for m in cand.frames]
+            # lv = [m["liveness"] for m in cand.frames]
             cand.attendance = store.add_attendance(
                 cand.person,
                 similarity=median(m["similarity"] for m in cand.frames),
-                liveness=median(lv), liveness_min=min(lv),
+                liveness=0.0, liveness_min=0.0,
                 detection_score=min(m["detection_score"] for m in cand.frames),
                 face_ratio=median(m["face_ratio"] for m in cand.frames),
                 frames=len(cand.frames), image=cand.best[1] if cand.best else None,
@@ -226,12 +236,12 @@ def _mark_face(face, cand):
 #         text += f", spoofing detected on {spoofs}"
 #     return text
 
-def _frame_message(status, faces):
+def _frame_message(status, faces, max_faces=CFG.max_faces):
     if status == "image_too_small":
         return "Image too small - send the full camera frame"
     if status == "too_many_faces":
         return (f"More members in the frame than expected - please keep only "
-                f"{CFG.max_faces} (fewer is fine)")
+                f"{max_faces} (fewer is fine)")
     if status == "too_dark":
         return "Too dark - turn on the light or the torch"
     if status == "no_face":
@@ -256,3 +266,169 @@ def _margin(engine, embedding, employee_id):
     return max(own) - max(other)
 
 #---------------------------------------------------------------------------------------------------------------------- 
+
+
+def fast_group_preview(engine, frame):
+    """Recognize faces for Fast Scan without creating attendance records."""
+    engine.maybe_reload()
+    frame_status, results = analyze_group(
+        engine,
+        antispoof=None,
+        frame=frame,
+        stage="recognize",
+        gates=FAST_GATES,
+        max_faces=FAST.max_faces,
+        check_liveness=False,
+        )
+    identity_counts = Counter(
+        r.person["employee_id"] for r in results if r.person
+        )
+    faces = []
+    for result in results:
+        face = result.to_dict()
+        if result.ok and identity_counts[result.person["employee_id"]] > 1:
+            face.update(
+                ok=False,
+                status="duplicate_identity",
+                message="Multiple faces matched the same employee",
+                )
+        elif result.ok and result.similarity < FAST.min_similarity:
+            face.update(
+                ok=False,
+                status="not_recognized",
+                message="Face not recognized with enough confidence",
+                )
+        elif result.ok and _margin(
+            engine, result.embedding, result.person["employee_id"]
+            ) < FAST.min_margin:
+            face.update(
+                ok=False,
+                status="not_recognized",
+                message="Face match is ambiguous",
+                )
+        faces.append(face)
+
+    recognized = sum(1 for face in faces if face["ok"])
+    logger.debug(
+        "Fast Scan preview completed: status=%s faces=%d recognized=%d",
+        frame_status,
+        len(faces),
+        recognized,
+    )
+    message = (
+        f"{len(faces)} face(s) found, {recognized} recognized"
+        if frame_status == "ok"
+        else _frame_message(frame_status, faces, max_faces=FAST.max_faces)
+    )
+    return {
+        "status": frame_status,
+        "message": message,
+        "count": len(faces),
+        "recognized": recognized,
+        "faces": faces,
+    }
+
+
+def fast_group_scan(engine, frame):
+    engine.maybe_reload()
+    frame_status, results = analyze_group(
+        engine,
+        antispoof=None,
+        frame=frame,
+        stage="recognize",
+        gates=FAST_GATES,
+        max_faces=FAST.max_faces,
+        check_liveness=False,
+    )
+
+    identity_counts = Counter(
+        r.person["employee_id"] for r in results if r.person
+    )
+    faces = []
+    newly_marked = 0
+    already_marked = 0
+
+    for r in results:
+        face = {
+            **r.to_dict(),
+            "liveness_checked": False,
+            "spoof_checked": False,
+            "liveness_score": None,
+            "spoof": None,
+            "counted": False,
+            "marked": False,
+            "already_marked": False,
+        }
+
+        if r.ok and identity_counts[r.person["employee_id"]] > 1:
+            face.update(
+                ok=False,
+                status="duplicate_identity",
+                message="Multiple faces matched the same employee; not marked",
+            )
+
+        elif r.ok and r.similarity < FAST.min_similarity:
+            face.update(
+                ok=False,
+                status="not_recognized",
+                message="Face not recognized with enough confidence",
+            )
+
+        elif r.ok and _margin(engine, r.embedding, r.person["employee_id"]) < FAST.min_margin:
+            face.update(
+                ok=False,
+                status="not_recognized",
+                message="Face match is ambiguous; not marked",
+            )
+
+        elif r.ok:
+            previous = engine.store.last_attendance(
+                r.person["employee_id"], FAST.cooldown_s
+            )
+
+            if previous is not None:
+                attendance = previous
+                already_marked += 1
+                message = f"Attendance already marked for {r.person['name']}"
+                face["already_marked"] = True
+            else:
+                image = face_crop_jpeg(frame, r.bbox, 160, 80)
+                attendance = engine.store.add_attendance(
+                    r.person,
+                    similarity=r.similarity,
+                    liveness=0.0,
+                    liveness_min=0.0,
+                    detection_score=r.detection_score,
+                    face_ratio=r.face_ratio,
+                    frames=1,
+                    image=image,
+                    mode="group_fast",
+                )
+                newly_marked += 1
+                message = f"Attendance marked for {r.person['name']}"
+
+            face.update(
+                ok=True,
+                status="attendance_marked",
+                message=message,
+                counted=True,
+                marked=True,
+                attendance=attendance,
+            )
+
+        faces.append(face)
+
+    return {
+        "status": "completed" if frame_status == "ok" else frame_status,
+        "mode": "group_fast",
+        "detected_count": len(results),
+        "marked_count": newly_marked,
+        "already_marked_count": already_marked,
+        "faces": faces,
+        "message": (
+            f"{newly_marked} member(s) punched in"
+            + (f"; {already_marked} already marked" if already_marked else "")
+            if frame_status == "ok"
+            else _frame_message(frame_status, faces, max_faces=FAST.max_faces)
+        ),
+    }

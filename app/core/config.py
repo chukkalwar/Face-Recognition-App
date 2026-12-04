@@ -37,14 +37,14 @@ DEFAULTS = {
     },
     "detection": {
         "det_size": 480,
-        "rec_thresh": 0.45,
-        "min_det_score": 0.75,
+        "rec_thresh": 0.50,
+        "min_det_score": 0.70,
         "min_face_ratio": 0.12,
-        "max_face_ratio": 0.35,
+        "max_face_ratio": 0.45,
         "min_context": 0.80,
         "min_frame_px": 480,
-        "min_blur_var": 20.0,
-        "min_brightness": 50.0, #added this line to set minimum brightness for the face to be detected
+        "min_blur_var": 5.0,
+        "min_brightness": 25.0, #added this line to set minimum brightness for the face to be detected
     },
     "antispoof": {
         "threshold": 0.48,
@@ -67,18 +67,18 @@ DEFAULTS = {
         "image_jpeg_quality": 80,
     },
     "attendance": {
-        "min_similarity": 0.45,
-        "frames_required": 5,
+        "min_similarity": 0.50,
+        "frames_required": 3,
         "min_span_s": 1.0,
-        "challenge": True,
+        "challenge": False,
         "challenge_sides_required": 1,
-        "turn_max_face_ratio": 0.45,
+        "turn_max_face_ratio": 0.4,
         "challenge_min_yaw": 0.20,
-        "max_spoof_frames": 2,
+        # "max_spoof_frames": 2,
         "max_seconds": 30,
         "cooldown_s": 300,
         # add below lines skip part( values above 1 mean "never skip" )
-        "skip_challenge_liveness": 0.80,
+        # "skip_challenge_liveness": 0.80,
         "skip_challenge_similarity": 0.60
     },
     "group_attendance": {
@@ -92,6 +92,17 @@ DEFAULTS = {
         "max_seconds": 60,
         "min_similarity": 0.50, #added this line to set minimum similarity for group attendance ::: min_similarity is the match strength needed in a group, where faces are smaller.
         "min_margin": 0.08, #added this line to set minimum margin for group attendance ::: min_margin is how far the best match must beat the nearest other employee, which prevents look-alike mix-ups.
+        # "min_det_score": 0.50 #added this line to set minimum detection score for group attendance ::: min_det_score is the minimum confidence the detector must have in a face before it is considered for matching. 
+    },
+    "fast_group": {
+        "min_face_ratio": 0.08,
+        "max_face_ratio": 0.50,
+        "min_context": 0.75,
+        "min_face_px": 50,
+        "max_faces": 7, #changed 10 ot 7
+        "min_similarity": 0.50, #added this line to set minimum similarity for group attendance ::: min_similarity is the match strength needed in a group, where faces are smaller.
+        "min_margin": 0.08, #added this line to set minimum margin for group attendance ::: min_margin is how far the best match must beat the nearest other employee, which prevents look-alike mix-ups.
+        "cooldown_s": 300,
         # "min_det_score": 0.50 #added this line to set minimum detection score for group attendance ::: min_det_score is the minimum confidence the detector must have in a face before it is considered for matching. 
     },
     "api": {

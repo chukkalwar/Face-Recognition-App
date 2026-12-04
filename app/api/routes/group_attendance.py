@@ -13,7 +13,7 @@ from app.schemas.attendance import GroupStatus
 from app.schemas.registration import SessionRef
 from app.services.group_attendance import GroupAttendanceSession
 from app.services.sessions import SessionLimitError
-
+from app.services.group_attendance import fast_group_scan
 router = APIRouter(prefix="/api/attendance/group", tags=["3. Attendance"])
 
 
@@ -33,8 +33,8 @@ def _session(services, session_id):
 
 @router.post("/start", response_model=GroupStatus, summary="Start group attendance")
 def start(services=ServicesDep):
-    if services.antispoof is None or not services.antispoof.available:
-        raise HTTPException(503, "Liveness model unavailable - attendance disabled")
+    # if services.antispoof is None or not services.antispoof.available:
+    #     raise HTTPException(503, "Liveness model unavailable - attendance disabled")
     services.engine.maybe_reload()
     try:
         session = services.groups.add(GroupAttendanceSession(services.engine,
@@ -74,3 +74,7 @@ def cancel(req: SessionRef, services=ServicesDep):
     with session.lock:
         session.cancel()
     return _status(session)
+
+@router.post("/fast-scan", summary="Scan a group frame without liveness checks")
+def fast_scan(image=ImageDep, services=ServicesDep):
+    return fast_group_scan(services.engine, image.frame)

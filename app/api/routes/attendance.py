@@ -67,8 +67,8 @@ def _session(services, session_id):
 
 @router.post("/start", response_model=AttendanceStatus, summary="Start an attendance check")
 def start(req: Optional[AttendanceStart] = None, services=ServicesDep):
-    if services.antispoof is None or not services.antispoof.available:
-        raise HTTPException(503, "Liveness model unavailable - attendance disabled")
+    # if services.antispoof is None or not services.antispoof.available:
+    #     raise HTTPException(503, "Liveness model unavailable - attendance disabled")
     employee_id = ((req.employee_id if req else None) or "").strip() or None
     if employee_id and services.engine.store.get_person(employee_id) is None:
         raise HTTPException(404, f"No registered employee '{employee_id}'")
