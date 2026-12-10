@@ -2,7 +2,7 @@ from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import FrameResult
+from app.schema.common import FrameResult
 
 
 class RegistrationStart(BaseModel):

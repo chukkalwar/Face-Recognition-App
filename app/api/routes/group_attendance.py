@@ -9,8 +9,8 @@ import time
 from fastapi import APIRouter, Form, HTTPException
 
 from app.api.deps import ImageDep, ServicesDep
-from app.schemas.attendance import GroupStatus
-from app.schemas.registration import SessionRef
+from app.schema.attendance import GroupStatus
+from app.schema.registration import SessionRef
 from app.services.group_attendance import GroupAttendanceSession
 from app.services.sessions import SessionLimitError
 

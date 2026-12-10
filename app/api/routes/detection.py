@@ -14,8 +14,8 @@ distance.
 from fastapi import APIRouter
 
 from app.api.deps import ImageDep, ServicesDep
-from app.schemas.common import FrameResult
-from app.schemas.detection import GroupVerifyResult, VerifyResult
+from app.schema.common import FrameResult
+from app.schema.detection import GroupVerifyResult, VerifyResult
 from app.services.analysis import analyze, analyze_group
 from app.services.group_attendance import CFG as GROUP_CFG, GATES as GROUP_GATES
 

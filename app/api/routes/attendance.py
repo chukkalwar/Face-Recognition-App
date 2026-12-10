@@ -13,9 +13,9 @@ from fastapi.responses import Response
 
 from app.api.deps import ImageDep, ServicesDep
 from app.core.config import config
-from app.schemas.attendance import (AttendanceList, AttendanceRecord, AttendanceStart,
+from app.schema.attendance import (AttendanceList, AttendanceRecord, AttendanceStart,
                                     AttendanceStatus)
-from app.schemas.registration import SessionRef
+from app.schema.registration import SessionRef
 from app.services.attendance import AttendanceSession
 from app.services.sessions import SessionLimitError
 

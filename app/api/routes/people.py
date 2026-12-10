@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
 from app.api.deps import ServicesDep
-from app.schemas.people import Deleted, Person
+from app.schema.people import Deleted, Person
 
 router = APIRouter(prefix="/api/people", tags=["People"])
 

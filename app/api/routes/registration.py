@@ -6,7 +6,7 @@ camera preview is open, until `state` is no longer "running".
 from fastapi import APIRouter, Form, HTTPException
 
 from app.api.deps import ImageDep, ServicesDep
-from app.schemas.registration import (RegisteredCheck, RegistrationStart,
+from app.schema.registration import (RegisteredCheck, RegistrationStart,
                                       RegistrationStatus, SessionRef)
 from app.services.registration import (POSES, SAMPLES_PER_POSE, Registration,
                                        already_registered_message, check_registered)
